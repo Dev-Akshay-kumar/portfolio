@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import profileImg from "../../assets/profile.png";
 
 export default function About() {
   return (
@@ -16,7 +17,7 @@ export default function About() {
           {/* LEFT : Profile Card */}
           <div className="border bg-slate-900/90 border-slate-800 shadow-2xl rounded-2xl p-6 text-center">
             <img
-              src="src/assets/profile.jpg"
+              src={profileImg}
               alt="Profile"
               className="w-40 h-40 mx-auto rounded-xl object-cover border border-slate-700"
             />
