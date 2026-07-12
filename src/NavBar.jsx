@@ -1,113 +1,170 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { navLinks } from "./data/site";
+import ThemeToggle from "./components/ui/ThemeToggle";
+import Container from "./components/ui/Container";
 import MenuIcon from "@mui/icons-material/Menu";
 import CloseIcon from "@mui/icons-material/Close";
 
+const SCROLL_TARGET_KEY = "scroll-to-section";
+
 export default function NavBar() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState("/");
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Scroll-aware header
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => setOpen(false), [location.pathname]);
+
+  // Active link: scroll-spy on home, route match on subpages
+  useEffect(() => {
+    if (location.pathname !== "/") {
+      setActive(
+        location.pathname.startsWith("/projects") ? "/projects" : location.pathname
+      );
+      return;
+    }
+
+    const sections = ["home", "about", "skills", "projects", "contact"];
+    const onScroll = () => {
+      const line = window.scrollY + window.innerHeight * 0.35;
+      let current = "/";
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        if (top <= line) current = id === "home" ? "/" : "/" + id;
+      }
+      setActive(current);
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [location.pathname]);
+
+  const handleNavClick = (e, to) => {
+    if (to === "/") {
+      e.preventDefault();
+      if (location.pathname !== "/") navigate("/");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (location.pathname === "/") {
+      e.preventDefault();
+      const el = document.getElementById(to.replace("/", ""));
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      e.preventDefault();
+      sessionStorage.setItem(SCROLL_TARGET_KEY, to.replace("/", ""));
+      navigate("/");
+    }
+  };
 
   return (
-    <nav className="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-xl text-amber-500">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        
-        {/* Logo */}
-        <Link to="/" className="text-xl font-bold ">
-          Akshay<span className="">.</span>
+    <motion.header
+      initial={{ y: -24, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className={`sticky top-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? "surface/80 backdrop-blur-md border-b border-border"
+          : "bg-transparent border-b border-transparent"
+      }`}
+    >
+      <Container className="h-16 flex items-center justify-between">
+        <Link
+          to="/"
+          onClick={() => {
+            if (location.pathname !== "/") navigate("/");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className="font-display text-lg font-bold tracking-tight"
+        >
+          <span className="text-gradient">Akshay</span>
+          <span className="text-brand">.</span>
         </Link>
 
-        {/* Desktop Menu */}
-        <ul className="hidden md:flex items-center space-x-8">
-          <Link
-            to="/"
-            className="text-white hover:text-amber-500 transition font-medium"
+        {/* Desktop nav */}
+        <nav className="hidden md:flex items-center gap-1">
+          {navLinks.map((l) => {
+            const isActive = active === l.to;
+            return (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.to === "/"}
+                onClick={(e) => handleNavClick(e, l.to)}
+                className="relative px-3 py-2 text-sm font-medium text-muted hover:text-fg transition-colors"
+              >
+                {l.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-underline"
+                    className="absolute left-3 right-3 -bottom-0.5 h-0.5 rounded-full bg-brand"
+                  />
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            className="md:hidden h-10 w-10 grid place-items-center rounded-xl surface text-muted hover:text-brand transition-colors"
+            onClick={() => setOpen((o) => !o)}
+            aria-label="Toggle menu"
           >
-            Home
-          </Link>
-
-          <Link
-            to="/about"
-            className="text-white hover:text-amber-500 transition font-medium"
-          >
-            About
-          </Link>
-
-          <Link
-            to="/skills"
-            className="text-white hover:text-amber-500 transition font-medium"
-          >
-            Skills
-          </Link>
-
-          <Link
-            to="/projects"
-            className="text-white hover:text-amber-500 transition font-medium"
-          >
-            Projects
-          </Link>
-
-          <Link
-            to="/contact"
-            className="text-white hover:text-amber-500 transition font-medium"
-          >
-            Contact
-          </Link>
-        </ul>
-
-        {/* Mobile Menu Button */}
-        <button
-          className="md:hidden text-slate-900 hover:text-amber-900 transition"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <CloseIcon /> : <MenuIcon />}
-        </button>
-      </div>
-
-      {/* Mobile Menu */}
-      {open && (
-        <div className="md:hidden bg-slate-900/90 border-t border-amber-500">
-          <ul className="flex flex-col space-y-4 px-6 py-4">
-            <Link
-              to="/"
-              onClick={() => setOpen(false)}
-              className="text-slate-300 hover:text-amber-400 font-medium transition"
-            >
-              Home
-            </Link>
-
-            <Link
-              to="/about"
-              onClick={() => setOpen(false)}
-              className="text-slate-300 hover:text-amber-400 font-medium transition"
-            >
-              About
-            </Link>
-
-            <Link
-              to="/skills"
-              onClick={() => setOpen(false)}
-              className="text-slate-300 hover:text-amber-400 font-medium transition"
-            >
-              Skills
-            </Link>
-
-            <Link
-              to="/projects"
-              onClick={() => setOpen(false)}
-              className="text-slate-300 hover:text-amber-400 font-medium transition"
-            >
-              Projects
-            </Link>
-
-            <Link
-              to="/contact"
-              onClick={() => setOpen(false)}
-              className="text-slate-300 hover:text-amber-400 font-medium transition"
-            >
-              Contact
-            </Link>
-          </ul>
+            {open ? <CloseIcon fontSize="small" /> : <MenuIcon fontSize="small" />}
+          </button>
         </div>
-      )}
-    </nav>
+      </Container>
+
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="md:hidden overflow-hidden surface border-t border-border"
+          >
+            <Container className="py-3 flex flex-col">
+              {navLinks.map((l) => {
+                const isActive = active === l.to;
+                return (
+                  <NavLink
+                    key={l.to}
+                    to={l.to}
+                    end={l.to === "/"}
+                    onClick={(e) => handleNavClick(e, l.to)}
+                    className={`px-3 py-3 rounded-lg text-sm font-medium transition-colors ${
+                      isActive
+                        ? "text-brand bg-brand/10"
+                        : "text-muted hover:text-fg"
+                    }`}
+                  >
+                    {l.label}
+                  </NavLink>
+                );
+              })}
+            </Container>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.header>
   );
 }

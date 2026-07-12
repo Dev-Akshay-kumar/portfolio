@@ -1,1 +1,114 @@
 @import "tailwindcss";
+
+/* ----------------------------------------------------------------------------
+   Design tokens — single source of truth. Themes switch via [data-theme].
+   Brand color uses channel syntax so Tailwind opacity utilities work.
+---------------------------------------------------------------------------- */
+@theme inline {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
+}
+
+:root,
+[data-theme="dark"] {
+  --canvas: #0b0d12;
+  --surface: #11141b;
+  --surface-2: #161a23;
+  --border: rgba(255, 255, 255, 0.09);
+  --fg: #e7e9ee;
+  --muted: #9aa3b2;
+  --brand: #6d8bff;
+  --brand-2: #38bdf8;
+  --grid-dot: rgba(255, 255, 255, 0.04);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --canvas: #f7f8fa;
+  --surface: #ffffff;
+  --surface-2: #f1f3f7;
+  --border: rgba(15, 23, 42, 0.1);
+  --fg: #13161c;
+  --muted: #5b6573;
+  --brand: #435cff;
+  --brand-2: #0ea5e9;
+  --grid-dot: rgba(15, 23, 42, 0.05);
+  color-scheme: light;
+}
+
+html {
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--canvas);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Subtle dot-grid texture for depth (not a gradient blob) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brand) 25%, transparent);
+  color: var(--fg);
+}
+
+/* Gradient brand text (logo + accents) */
+.text-gradient {
+  background: linear-gradient(120deg, var(--brand), var(--brand-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Surface card used across the app */
+.surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* Focus visibility for accessibility */
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--brand) 60%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Entrance animation */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-rise {
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
